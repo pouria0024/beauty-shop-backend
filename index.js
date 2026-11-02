@@ -13,6 +13,7 @@ const path = require('path');
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use('/uploads', express.static('uploads'));
 // تنظیمات ذخیره‌سازی عکس‌ها
 const storage = multer.diskStorage({
     destination(req, file, cb) {
@@ -145,32 +146,6 @@ app.delete('/api/products/:id', protect, admin, async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
-
-// 8. تستی: تبدیل به ادمین
-app.get('/api/make-admin', async (req, res) => {
-    try {
-        const user = await User.findOneAndUpdate({ email: "pourya@test.com" }, { isAdmin: true }, { new: true });
-        res.json({ message: "کاربر ادمین شد!", user });
-    } catch (error) {
-        res.json({ error: error.message });
-    }
-});
-
-// 9. تستی: ورود برای مرورگر
-app.get('/api/test-login', async (req, res) => {
-    try {
-        const user = await User.findOne({ email: "pourya@test.com" });
-        const token = jwt.sign({ id: user._id, isAdmin: user.isAdmin }, process.env.JWT_SECRET, { expiresIn: '1d' });
-        res.json({ token });
-    } catch (error) {
-        res.json({ error: error.message });
-    }
-});
-
-// 10. تستی: ساخت محصول
-app.get('/api/test-create-product', async (req, res) => {
-    res.json({ message: "این API با موفقیت وصل شد!" });
-});
 // API ویرایش محصول (فقط ادمین)
 app.put('/api/products/:id', protect, admin, async (req, res) => {
     try {
@@ -211,6 +186,24 @@ app.post('/api/upload', protect, admin, upload.single('image'), (req, res) => {
         return res.status(400).json({ message: "هیچ فایلی ارسال نشد" });
     }
   res.json({ message: "عکس با موفقیت آپلود شد", image: "/" + req.file.path });  
+});
+// API تغییر وضعیت سفارش به "ارسال شده" (فقط ادمین)
+app.put('/api/orders/:id/deliver', protect, admin, async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id);
+
+        if (order) {
+            order.isDelivered = true;
+            order.deliveredAt = Date.now();
+
+            const updatedOrder = await order.save();
+            res.json(updatedOrder);
+        } else {
+            res.status(404).json({ message: "سفارش پیدا نشد" });
+        }
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
 });
 const PORT = 5000;
 app.listen(PORT, () => {
