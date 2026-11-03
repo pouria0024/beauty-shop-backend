@@ -2,9 +2,9 @@ const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema({
     name: { type: String, required: true },
-    email: { type: String, required: true, unique: true },
+    email: { type: String, required: true, unique: true, index: true }, // index اضافه شد برای سرعت لاگین
     password: { type: String, required: true },
-    isAdmin: { type: Boolean, default: false } // برای اینکه مشخص کنیم کدوم کاربر مدیره
+    isAdmin: { type: Boolean, default: false } 
 }, { timestamps: true });
 
 const User = mongoose.model('User', userSchema);
