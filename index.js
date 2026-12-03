@@ -11,20 +11,25 @@ const Order = require('./order');
 const multer = require('multer');
 const path = require('path');
 const app = express();
+
+// فعال‌سازی CORS برای ارتباط با فرانت‌اند
 app.use(cors());
 app.use(express.json());
+// سرو کردن پوشه uploads برای اینکه عکس‌ها توی مرورگر نمایش داده بشن
 app.use('/uploads', express.static('uploads'));
+
 // تنظیمات ذخیره‌سازی عکس‌ها
+// تنظیمات ذخیره‌سازی عکس‌ها (فقط یک بار باید نوشته بشه)
 const storage = multer.diskStorage({
-    destination(req, file, cb) {
-        cb(null, 'uploads/'); 
-    },
-    filename(req, file, cb) {
-        cb(null, `${file.fieldname}-${Date.now()}${path.extname(file.originalname)}`);
-    }
+  destination: function (req, file, cb) {
+    cb(null, 'uploads/');
+  },
+  filename: function (req, file, cb) {
+    cb(null, Date.now() + '-' + file.originalname);
+  }
 });
 
-const upload = multer({ storage });
+const upload = multer({ storage: storage }); // 👈 این خط هم حتماً باید باشه
 // اتصال به دیتابیس
 mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("Connected to MongoDB successfully!"))
@@ -206,6 +211,6 @@ app.put('/api/orders/:id/deliver', protect, admin, async (req, res) => {
     }
 });
 const PORT = 5000;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server is running on http://localhost:${PORT}`);
 });
