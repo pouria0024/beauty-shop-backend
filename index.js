@@ -37,15 +37,21 @@ mongoose.connect(process.env.MONGO_URI)
 
 // --- Middlewares ---
 const protect = (req, res, next) => {
-    const token = req.headers.authorization;
-    if (!token) return res.status(401).json({ message: "دسترسی غیرمجاز" });
+  let token;
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded;
-        next();
+      // 👇 این خط کلمه Bearer رو جدا می‌کنه و فقط توکن رو نگه می‌داره
+      token = req.headers.authorization.split(' ')[1]; 
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      req.user = decoded;
+      next();
     } catch (error) {
-        res.status(401).json({ message: "توکن نامعتبر است" });
+      res.status(401).json({ message: "توکن نامعتبر است" });
     }
+  }
+  if (!token) {
+    res.status(401).json({ message: "دسترسی غیرمجاز" });
+  }
 };
 
 const admin = (req, res, next) => {
